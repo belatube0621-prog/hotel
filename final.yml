@@ -1,0 +1,49 @@
+version: "3.8"
+services:
+  server:
+    build:
+      context: ./server
+      dockerfile: Dockerfile
+    image: restaurant-ordering-server:latest
+    restart: unless-stopped
+    environment:
+      - PORT=4000
+      - JWT_SECRET=${JWT_SECRET:-change_this_secret}
+      - DB_FILE=/data/database.sqlite
+    volumes:
+      - server-data:/data
+    networks:
+      - web
+
+  # Optional static frontend served by nginx (you can also deploy frontend to Vercel)
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    image: restaurant-frontend:latest
+    restart: unless-stopped
+    networks:
+      - web
+
+  # Caddy for TLS automatic certificates (lets you expose both services via HTTPS)
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - caddy_data:/data
+      - caddy_config:/config
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+    networks:
+      - web
+
+volumes:
+  server-data:
+  caddy_data:
+  caddy_config:
+
+networks:
+  web:
+    driver: bridge
